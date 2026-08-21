@@ -3,8 +3,6 @@ import { host, PALETTE_AREA } from '@hermes/plugin-sdk'
 const ATTENTION_EVENTS = [
   'clarify.request',
   'approval.request',
-  'sudo.request',
-  'secret.request',
   'mcp.setup.request'
 ]
 
@@ -34,7 +32,6 @@ export default {
       return [
         type,
         event?.connectionId ?? '',
-        event?.profile ?? '',
         eventSessionId(event),
         String(requestId)
       ].join(':')

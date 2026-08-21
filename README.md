@@ -16,7 +16,7 @@
 |---|---|
 | 后台 session `message.complete` | 单震：任务完成 |
 | `clarify.request` | 双震：需要回答 |
-| `approval.request` / `sudo.request` / `secret.request` / `mcp.setup.request` | 双震：需要人工处理 |
+| `approval.request` / `mcp.setup.request` | 双震：需要人工处理 |
 | 当前正在查看的 session 完成 | 不震，避免打扰 |
 
 插件会按事件与 session 去重，并在后端限流。鼠标离线、触觉关闭或 HID 超时时，只写日志，不阻塞 Hermes，也不会弹出自动通知。
@@ -83,7 +83,7 @@ desktop/plugin.js ── plugin-scoped REST ──► dashboard/plugin_api.py
 |---|---|
 | Windows 11、蓝牙直连 PID `B042` | 已在真实硬件上获得 HID++ ACK |
 | CPython 3.11 x64 | 已内置并测试 `hidapi` 扩展 |
-| 其他 CPython 版本 | 可运行 `python scripts/refresh_vendor.py` 重新提取兼容扩展，未逐版本实测 |
+| 其他 CPython 版本 | 未支持；需要自行提供兼容的 `hidapi` 扩展 |
 | Logi Bolt 接收器 | 未支持；接收器设备索引和传输路径不同 |
 | macOS / Linux | 未支持 |
 | 其他 Logitech 鼠标 | 不匹配，插件不会尝试发送 |

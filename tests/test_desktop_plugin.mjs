@@ -131,7 +131,7 @@ test('manual status command reports readiness', async () => {
 
 test('disposing the plugin unregisters every event listener', () => {
   const harness = loadPlugin()
-  assert.equal(harness.listeners.size, 6)
+  assert.equal(harness.listeners.size, 4)
   for (const dispose of harness.disposers) dispose()
   assert.equal(harness.listeners.size, 0)
 })

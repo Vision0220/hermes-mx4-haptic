@@ -20,7 +20,7 @@ jobs:
         with:
           node-version: "22"
       - name: Compile Python sources
-        run: python -m compileall -q __init__.py dashboard tests scripts
+        run: python -m compileall -q __init__.py dashboard tests
       - name: Run Python tests
         run: python -m unittest discover -s tests -p "test_*.py" -v
       - name: Check Desktop plugin syntax
