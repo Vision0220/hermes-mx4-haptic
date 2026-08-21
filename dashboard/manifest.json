@@ -1,0 +1,12 @@
+{
+  "name": "mx4-haptic",
+  "label": "MX4 Haptic Alerts",
+  "description": "Local MX Master 4 haptic alerts for Hermes session completion and attention events",
+  "icon": "MousePointer2",
+  "version": "1.0.0",
+  "tab": {
+    "hidden": true
+  },
+  "slots": [],
+  "api": "plugin_api.py"
+}

@@ -1,0 +1,19 @@
+name: mx4-haptic
+version: "1.0.0"
+manifest_version: 2
+api_version: 1
+kind: standalone
+description: >
+  Local MX Master 4 haptic alerts for Hermes Desktop session completion
+  and user-attention events. Windows only; no cursor or keyboard injection.
+author: Vision0220
+license: MIT
+homepage: https://github.com/Vision0220/hermes-mx4-haptic
+tags:
+  - desktop
+  - haptics
+  - logitech
+  - mx-master-4
+  - notifications
+platforms:
+  - windows
