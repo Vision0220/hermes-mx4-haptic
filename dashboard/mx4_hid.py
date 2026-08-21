@@ -31,7 +31,7 @@ _VENDOR_DIR = Path(__file__).with_name("vendor")
 _HID_MODULE: Any | None = None
 _HID_LOAD_LOCK = threading.Lock()
 _PLAY_LOCK = threading.Lock()
-_LAST_PLAY_AT = 0.0
+_LAST_ATTEMPT_AT = 0.0
 _MIN_PATTERN_INTERVAL_SECONDS = 0.4
 
 
@@ -156,9 +156,16 @@ def _request(
 
 def _open_device(hid_api: Any, item: dict[str, Any]) -> Any:
     device = hid_api.device()
-    device.open_path(item["path"])
-    device.set_nonblocking(True)
-    return device
+    try:
+        device.open_path(item["path"])
+        device.set_nonblocking(True)
+        return device
+    except Exception:
+        try:
+            device.close()
+        except Exception:
+            pass
+        raise
 
 
 def _feature_index(device: Any) -> int:
@@ -220,10 +227,10 @@ def play_pattern(pattern: str, hid_api: Any | None = None) -> dict[str, Any]:
     if sys.platform != "win32" and hid_api is None:
         raise HapticError("MX4 haptics are supported only on Windows")
 
-    global _LAST_PLAY_AT
+    global _LAST_ATTEMPT_AT
     with _PLAY_LOCK:
         now = time.monotonic()
-        if now - _LAST_PLAY_AT < _MIN_PATTERN_INTERVAL_SECONDS:
+        if now - _LAST_ATTEMPT_AT < _MIN_PATTERN_INTERVAL_SECONDS:
             return {
                 "ok": True,
                 "pattern": pattern,
@@ -231,35 +238,38 @@ def play_pattern(pattern: str, hid_api: Any | None = None) -> dict[str, Any]:
                 "suppressed": True,
             }
 
-        api = hid_api if hid_api is not None else _load_hid()
-        item = _find_device(api)
-        if item is None:
-            raise HapticError("MX Master 4 is not connected")
-
-        device = _open_device(api, item)
+        _LAST_ATTEMPT_AT = now
         try:
-            status, feature_index = _status_on_device(device)
-            if not status.enabled or not status.intensity:
-                raise HapticError("haptics are disabled in device settings")
+            api = hid_api if hid_api is not None else _load_hid()
+            item = _find_device(api)
+            if item is None:
+                raise HapticError("MX Master 4 is not connected")
 
-            pulses = 1 if pattern == "complete" else 2
-            for index in range(pulses):
-                _request(
-                    device,
-                    feature_index,
-                    function=4,
-                    payload=bytes([WAVEFORM_DAMP_STATE_CHANGE]),
-                )
-                if index + 1 < pulses:
-                    time.sleep(0.18)
+            device = _open_device(api, item)
+            try:
+                status, feature_index = _status_on_device(device)
+                if not status.enabled or not status.intensity:
+                    raise HapticError("haptics are disabled in device settings")
 
-            _LAST_PLAY_AT = time.monotonic()
-            return {
-                "ok": True,
-                "pattern": pattern,
-                "pulses": pulses,
-                "suppressed": False,
-                "status": status.public_dict(),
-            }
+                pulses = 1 if pattern == "complete" else 2
+                for index in range(pulses):
+                    _request(
+                        device,
+                        feature_index,
+                        function=4,
+                        payload=bytes([WAVEFORM_DAMP_STATE_CHANGE]),
+                    )
+                    if index + 1 < pulses:
+                        time.sleep(0.18)
+
+                return {
+                    "ok": True,
+                    "pattern": pattern,
+                    "pulses": pulses,
+                    "suppressed": False,
+                    "status": status.public_dict(),
+                }
+            finally:
+                device.close()
         finally:
-            device.close()
+            _LAST_ATTEMPT_AT = time.monotonic()

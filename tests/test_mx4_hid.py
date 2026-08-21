@@ -86,7 +86,7 @@ class FakeHid:
 
 class DriverTests(unittest.TestCase):
     def setUp(self) -> None:
-        DRIVER._LAST_PLAY_AT = 0.0
+        DRIVER._LAST_ATTEMPT_AT = 0.0
 
     def test_long_report_is_bounded_and_exact(self) -> None:
         report = DRIVER._long_report(0x0B, 4, b"\x01")
@@ -123,6 +123,23 @@ class DriverTests(unittest.TestCase):
         ]
         self.assertEqual(play_reports, [])
 
+    def test_open_device_closes_handle_when_initialization_fails(self) -> None:
+        device = FakeDevice()
+
+        def fail_nonblocking(_value) -> None:
+            raise OSError("set_nonblocking failed")
+
+        device.set_nonblocking = fail_nonblocking
+
+        class FailingHid:
+            @staticmethod
+            def device() -> FakeDevice:
+                return device
+
+        with self.assertRaisesRegex(OSError, "set_nonblocking failed"):
+            DRIVER._open_device(FailingHid(), {"path": b"mx4-hidpp"})
+        self.assertTrue(device.closed)
+
     def test_attention_sends_two_play_reports_without_config_write(self) -> None:
         fake = FakeHid()
         with patch.object(DRIVER.time, "sleep", return_value=None):
@@ -141,6 +158,14 @@ class DriverTests(unittest.TestCase):
         self.assertFalse(first["suppressed"])
         self.assertTrue(second["suppressed"])
         self.assertEqual(len(fake.created), 1)
+
+    def test_backend_rate_limit_backs_off_after_failure(self) -> None:
+        fake = FakeHid(connected=False)
+        with self.assertRaisesRegex(DRIVER.HapticError, "not connected"):
+            DRIVER.play_pattern("complete", fake)
+        second = DRIVER.play_pattern("complete", fake)
+        self.assertTrue(second["suppressed"])
+        self.assertEqual(fake.created, [])
 
     def test_unknown_pattern_is_rejected_before_opening_device(self) -> None:
         fake = FakeHid()
